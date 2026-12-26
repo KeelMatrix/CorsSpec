@@ -86,7 +86,10 @@ try {
     $publish = [regex]::Match($workflow, '(?ms)      - name: Push exact package artifacts.*?        run: \|\r?\n(?<body>.*?)(?=\r?\n      - name:|\z)').Groups['body'].Value
     if ([string]::IsNullOrWhiteSpace($publish)) { throw 'Publish workflow block was not found.' }
     $stubs = 'function dotnet { exit 47 }; function Test-Path { return $true }'
-    foreach ($setting in @('$env:KEELMATRIX_NO_TELEMETRY = $null', '$env:KEELMATRIX_NO_TELEMETRY = "0"', '$env:KEELMATRIX_TELEMETRY = "off"', '')) {
+    foreach ($setting in @(
+        '$env:KEELMATRIX_NO_TELEMETRY = $null', '$env:KEELMATRIX_NO_TELEMETRY = "0"',
+        '$env:KEELMATRIX_TELEMETRY = "off"', '$env:KEELMATRIX_NO_TELMETRY = "0"', '$env:KEELMATRIX_TEELMETRY = "off"', ''
+    )) {
         [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n$stubs`n`$env:KEELMATRIX_NO_TELEMETRY = '1'`n$setting`n$publish")
         Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null
         $expected = if ($setting) { 1 } else { 47 }

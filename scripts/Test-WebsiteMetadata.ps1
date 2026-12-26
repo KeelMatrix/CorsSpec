@@ -163,9 +163,11 @@ try {
         if ([string]::IsNullOrWhiteSpace($block)) { throw "Missing workflow metadata validation/failure propagation in $workflowName." }
         $block = [regex]::Replace($block, '\$\{\{[^}]+\}\}', '0.1.0')
         $probe = Join-Path $fixture 'workflow-probe.ps1'
-        [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n`$env:KEELMATRIX_NO_TELEMETRY = '0'`nfunction pwsh { exit 47 }`n" + $block)
-        Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null
-        if ($LASTEXITCODE -ne 1) { throw "Workflow $workflowName did not stop before validation with an overridden telemetry setting." }
+        foreach ($setting in @('$env:KEELMATRIX_NO_TELEMETRY = "0"', '$env:KEELMATRIX_NO_TELMETRY = "0"')) {
+            [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n`$env:KEELMATRIX_NO_TELEMETRY = '1'`n$setting`nfunction pwsh { exit 47 }`n" + $block)
+            Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null
+            if ($LASTEXITCODE -ne 1) { throw "Workflow $workflowName did not stop before validation with '$setting'." }
+        }
         foreach ($exitCode in @(7, 0)) {
             [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n`$env:KEELMATRIX_NO_TELEMETRY = '1'`nfunction pwsh { `$global:LASTEXITCODE = $exitCode }`n" + $block + "`nexit 0")
             Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null

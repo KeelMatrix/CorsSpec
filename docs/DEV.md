@@ -20,7 +20,9 @@ For an inner loop, run `dotnet test tests/KeelMatrix.CorsSpec.Tests -c Release` 
 
 Run `dotnet test`, a filtered test, or an IDE test without setting environment variables. Both test assemblies and the package consumer initialize `KEELMATRIX_NO_TELEMETRY=1` before the first verifier call. They check the effective setting with the shared client and disable its delivery worker for the process. Keep these checks in the test hosts. The library keeps its normal [activation and opt-out behavior](../PRIVACY.md).
 
-`Validate.ps1` and `Invoke-PackageSmoke.ps1` supply the local default before starting children and restore the caller's environment on exit. To run the consumer alone after packing, use `pwsh ./scripts/Invoke-PackageSmoke.ps1`. Remove conflicting settings such as `KEELMATRIX_TELEMETRY=off`. Workflow steps and nested runs require the exact opt-out after overrides. An invalid setting stops validation or publication.
+`Validate.ps1` and `Invoke-PackageSmoke.ps1` check the caller's settings before supplying the local default. Both scripts restore the caller's environment on exit. To run the consumer alone after packing, use `pwsh ./scripts/Invoke-PackageSmoke.ps1`.
+
+Remove obsolete or misspelled settings such as `KEELMATRIX_TELEMETRY=off` or `KEELMATRIX_NO_TELMETRY=0`, even when the correct setting is present. The guard checks both names for a missing, extra or replaced character or a swap of adjacent characters. Workflow steps and nested runs require the exact opt-out after overrides. An invalid setting stops validation or publication.
 
 ## Package discovery metadata
 

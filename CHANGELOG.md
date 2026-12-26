@@ -6,7 +6,7 @@ This file records consumer-facing changes to KeelMatrix.CorsSpec.
 
 ### Fixed
 
-- Disables telemetry automatically in direct and filtered test runs and standalone package smoke checks. Validation and release workflows reject invalid opt-out settings.
+- Disables telemetry automatically in direct and filtered test runs and standalone package smoke checks. Validation and release workflows reject misspelled opt-out settings even when the correct setting is present.
 - Declares package classification for automatic catalog discovery, including a repository manifest fallback for existing published versions.
 - Rejects additional packable C#, Visual Basic and F# projects during metadata validation, including projects outside the solution and inherited Release overrides.
 
