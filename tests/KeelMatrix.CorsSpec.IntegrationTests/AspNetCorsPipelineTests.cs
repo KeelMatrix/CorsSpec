@@ -18,6 +18,7 @@ public sealed class AspNetCorsPipelineTests
         Assert.True(result.IsSuccess, result.Summary);
         Assert.False(result.PreflightSent);
         Assert.True(result.ActualRequestSent);
+        ValidationTelemetry.VerifyNoWorkers();
     }
 
     [Fact]

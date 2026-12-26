@@ -9,6 +9,9 @@ function Invoke-ValidationStage {
     Write-Host "=== $Name ==="
     try {
         $ErrorActionPreference = 'Stop'
+        if ($env:CORSSPEC_VALIDATION -eq '1') {
+            & (Join-Path $PSScriptRoot 'Assert-ValidationTelemetry.ps1')
+        }
         $global:LASTEXITCODE = 0
         & $Command
         $exitCode = $LASTEXITCODE

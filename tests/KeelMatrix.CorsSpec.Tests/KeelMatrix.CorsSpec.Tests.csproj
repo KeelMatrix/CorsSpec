@@ -15,6 +15,7 @@
     <PackageReference Include="coverlet.collector" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../PackageSmoke/ValidationTelemetry.cs" Link="ValidationTelemetry.cs" />
     <ProjectReference Include="../../src/KeelMatrix.CorsSpec/KeelMatrix.CorsSpec.csproj" />
   </ItemGroup>
 </Project>

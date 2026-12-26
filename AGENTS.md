@@ -13,11 +13,12 @@
 ## Commands
 
 ```powershell
-$env:KEELMATRIX_NO_TELEMETRY = '1'
 pwsh ./scripts/Validate.ps1
 dotnet test tests/KeelMatrix.CorsSpec.Tests -c Release
 dotnet test tests/KeelMatrix.CorsSpec.IntegrationTests -c Release
 ```
+
+Test hosts and package smoke disable reporting at startup. See [validation telemetry](docs/DEV.md#validation-telemetry) for the script and workflow checks.
 
 ## Invariants
 

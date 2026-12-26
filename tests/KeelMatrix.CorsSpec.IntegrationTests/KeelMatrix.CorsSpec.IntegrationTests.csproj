@@ -20,6 +20,8 @@
   <ItemGroup>
     <Compile Include="../PackageSmoke/FirstResponseProbes.cs" Link="FirstResponseProbes.cs" />
     <Compile Include="../PackageSmoke/ClientBoundaryProbes.cs" Link="ClientBoundaryProbes.cs" />
+    <Compile Include="../PackageSmoke/ValidationTelemetry.cs" Link="ValidationTelemetry.cs" />
+    <Compile Include="../KeelMatrix.CorsSpec.Tests/TestHostTelemetryTests.cs" Link="TestHostTelemetryTests.cs" />
     <ProjectReference Include="../../src/KeelMatrix.CorsSpec/KeelMatrix.CorsSpec.csproj" />
   </ItemGroup>
 </Project>

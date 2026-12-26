@@ -16,6 +16,12 @@ The gate restores from `NuGet.config`, builds all solution projects in Release, 
 
 For an inner loop, run `dotnet test tests/KeelMatrix.CorsSpec.Tests -c Release` or `pwsh ./scripts/Validate.ps1 -Mode Focused -SkipPackage`.
 
+## Validation telemetry
+
+Run `dotnet test`, a filtered test, or an IDE test without setting environment variables. Both test assemblies and the package consumer initialize `KEELMATRIX_NO_TELEMETRY=1` before the first verifier call. They check the effective setting with the shared client and disable its delivery worker for the process. Keep these checks in the test hosts. The library keeps its normal [activation and opt-out behavior](../PRIVACY.md).
+
+`Validate.ps1` and `Invoke-PackageSmoke.ps1` supply the local default before starting children and restore the caller's environment on exit. To run the consumer alone after packing, use `pwsh ./scripts/Invoke-PackageSmoke.ps1`. Remove conflicting settings such as `KEELMATRIX_TELEMETRY=off`. Workflow steps and nested runs require the exact opt-out after overrides. An invalid setting stops validation or publication.
+
 ## Package discovery metadata
 
 The root `keelmatrix.website.json` classifies `KeelMatrix.CorsSpec` as `public-product` and `primary` under schema version 1. Existing published versions use this repository manifest as the migration fallback; no replacement publication is needed. Future normal releases carry the matching lowercase `keelmatrix-public-product` and `keelmatrix-primary` tags alongside the existing search tags. Both package URLs remain `https://github.com/KeelMatrix/CorsSpec`.

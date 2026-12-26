@@ -35,6 +35,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          ./scripts/Assert-ValidationTelemetry.ps1
           if ($env:RELEASE_TAG -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
               throw "Malformed release tag '$env:RELEASE_TAG'. Expected vX.Y.Z."
           }
@@ -46,6 +47,7 @@ jobs:
       - name: Run release-equivalent and package metadata validation
         shell: pwsh
         run: |
+          ./scripts/Assert-ValidationTelemetry.ps1
           pwsh -NoProfile -File ./scripts/Validate.ps1 -Mode Full -RequireIcon -Version "${{ steps.release-version.outputs.version }}"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -53,7 +55,10 @@ jobs:
         shell: pwsh
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: pwsh -NoProfile -File ./scripts/Validate-ReleaseContract.ps1 -Tag $env:RELEASE_TAG -ArtifactDirectory ./artifacts/packages -RequireIcon
+        run: |
+          ./scripts/Assert-ValidationTelemetry.ps1
+          pwsh -NoProfile -File ./scripts/Validate-ReleaseContract.ps1 -Tag $env:RELEASE_TAG -ArtifactDirectory ./artifacts/packages -RequireIcon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v7
@@ -74,6 +79,7 @@ jobs:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           RELEASE_VERSION: ${{ steps.release-version.outputs.version }}
         run: |
+          ./scripts/Assert-ValidationTelemetry.ps1
           $source = 'https://api.nuget.org/v3/index.json'
           $package = "./artifacts/packages/KeelMatrix.CorsSpec.$env:RELEASE_VERSION.nupkg"
           $symbols = "./artifacts/packages/KeelMatrix.CorsSpec.$env:RELEASE_VERSION.snupkg"

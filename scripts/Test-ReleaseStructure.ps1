@@ -74,14 +74,24 @@ try {
         $env:GITHUB_OUTPUT = $output
         $env:RELEASE_TAG = 'v0.1.0'
         foreach ($exitCode in @(7, 0)) {
-            [IO.File]::WriteAllText($probe, "function pwsh { `$global:LASTEXITCODE = $exitCode }`n" + $body)
-            Invoke-NestedPwsh -NoProfile -File $probe *> $null
+            [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n`$env:KEELMATRIX_NO_TELEMETRY = '1'`nfunction pwsh { `$global:LASTEXITCODE = $exitCode }`n" + $body)
+            Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null
             if ($LASTEXITCODE -ne $exitCode) { throw 'Release workflow did not propagate the validator exit.' }
             if ($exitCode -ne 0 -and (Test-Path -LiteralPath $output)) { throw 'Release workflow wrote version output after failure.' }
         }
         if ((Get-Content -Raw -LiteralPath $output).Trim() -ne 'version=0.1.0') { throw 'Valid release workflow output was lost.' }
     }
     finally { $env:GITHUB_OUTPUT = $savedOutput; $env:RELEASE_TAG = $savedTag }
+    # Stop on a late environment override, before either package can be pushed.
+    $publish = [regex]::Match($workflow, '(?ms)      - name: Push exact package artifacts.*?        run: \|\r?\n(?<body>.*?)(?=\r?\n      - name:|\z)').Groups['body'].Value
+    if ([string]::IsNullOrWhiteSpace($publish)) { throw 'Publish workflow block was not found.' }
+    $stubs = 'function dotnet { exit 47 }; function Test-Path { return $true }'
+    foreach ($setting in @('$env:KEELMATRIX_NO_TELEMETRY = $null', '$env:KEELMATRIX_NO_TELEMETRY = "0"', '$env:KEELMATRIX_TELEMETRY = "off"', '')) {
+        [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n$stubs`n`$env:KEELMATRIX_NO_TELEMETRY = '1'`n$setting`n$publish")
+        Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null
+        $expected = if ($setting) { 1 } else { 47 }
+        if ($LASTEXITCODE -ne $expected) { throw "Unexpected publish guard exit $LASTEXITCODE for '$setting'." }
+    }
     Write-Output "Release structure passed: $($cases.Count) cases plus normal validation and release workflow failure propagation."
 }
 finally {

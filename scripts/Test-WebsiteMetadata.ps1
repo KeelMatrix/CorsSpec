@@ -159,13 +159,16 @@ try {
     # Execute both actual workflow validation blocks with success/failure exits.
     foreach ($workflowName in @('ci.yml', 'release.yml')) {
         $workflow = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot "../.github/workflows/$workflowName")
-        $block = [regex]::Match($workflow, '(?m)^        run: \|\r?\n(?<body>          pwsh -NoProfile -File ./scripts/Validate\.ps1[^\r\n]*\r?\n          if \(\$LASTEXITCODE[^\r\n]*)').Groups['body'].Value
+        $block = [regex]::Match($workflow, '(?m)^        run: \|\r?\n(?<body>(?:          [^\r\n]*\r?\n)*?          pwsh -NoProfile -File ./scripts/Validate\.ps1[^\r\n]*\r?\n          if \(\$LASTEXITCODE[^\r\n]*)').Groups['body'].Value
         if ([string]::IsNullOrWhiteSpace($block)) { throw "Missing workflow metadata validation/failure propagation in $workflowName." }
         $block = [regex]::Replace($block, '\$\{\{[^}]+\}\}', '0.1.0')
         $probe = Join-Path $fixture 'workflow-probe.ps1'
+        [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n`$env:KEELMATRIX_NO_TELEMETRY = '0'`nfunction pwsh { exit 47 }`n" + $block)
+        Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null
+        if ($LASTEXITCODE -ne 1) { throw "Workflow $workflowName did not stop before validation with an overridden telemetry setting." }
         foreach ($exitCode in @(7, 0)) {
-            [IO.File]::WriteAllText($probe, "function pwsh { `$global:LASTEXITCODE = $exitCode }`n" + $block + "`nexit 0")
-            Invoke-NestedPwsh -NoProfile -File $probe *> $null
+            [IO.File]::WriteAllText($probe, "Set-Location -LiteralPath `$args[0]`n`$env:KEELMATRIX_NO_TELEMETRY = '1'`nfunction pwsh { `$global:LASTEXITCODE = $exitCode }`n" + $block + "`nexit 0")
+            Invoke-NestedPwsh -NoProfile -File $probe (Join-Path $PSScriptRoot '..') *> $null
             if ($LASTEXITCODE -ne $exitCode) { throw "Workflow $workflowName lost validator exit $exitCode." }
         }
         $checks++

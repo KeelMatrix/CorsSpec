@@ -14,14 +14,17 @@ $consumerOutput = Join-Path $runRoot 'consumer-output'
 $config = Join-Path $runRoot 'NuGet.config'
 $consumerBin = Join-Path $root 'tests' 'PackageSmoke' 'bin'
 $consumerObj = Join-Path $root 'tests' 'PackageSmoke' 'obj'
+$oldOptOut = $env:KEELMATRIX_NO_TELEMETRY
+$oldValidation = $env:CORSSPEC_VALIDATION
 $oldPackages = $env:NUGET_PACKAGES
 $oldHttpCache = $env:NUGET_HTTP_CACHE_PATH
 $exitCode = 1
 
-Remove-Item -LiteralPath $consumerBin, $consumerObj -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path $runRoot, $cache, $httpCache, $consumerOutput | Out-Null
-
 try {
+    & (Join-Path $PSScriptRoot 'Assert-ValidationTelemetry.ps1') -Initialize
+    Remove-Item -LiteralPath $consumerBin, $consumerObj -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $runRoot, $cache, $httpCache, $consumerOutput | Out-Null
+
     $env:NUGET_PACKAGES = $cache
     $env:NUGET_HTTP_CACHE_PATH = $httpCache
 
@@ -52,6 +55,7 @@ try {
 
     dotnet restore $smoke --configfile $config --force-evaluate --no-cache
     if ($LASTEXITCODE -eq 0) {
+        & (Join-Path $PSScriptRoot 'Assert-ValidationTelemetry.ps1')
         dotnet run --project $smoke --configuration Release --no-restore --output $consumerOutput
         $exitCode = $LASTEXITCODE
     }
@@ -60,6 +64,8 @@ try {
     }
 }
 finally {
+    $env:KEELMATRIX_NO_TELEMETRY = $oldOptOut
+    $env:CORSSPEC_VALIDATION = $oldValidation
     if ($null -eq $oldPackages) {
         Remove-Item Env:NUGET_PACKAGES -ErrorAction SilentlyContinue
     }
@@ -74,8 +80,10 @@ finally {
         $env:NUGET_HTTP_CACHE_PATH = $oldHttpCache
     }
 
-    Remove-Item -LiteralPath $consumerBin, $consumerObj -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $runRoot -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $runRoot) {
+        Remove-Item -LiteralPath $consumerBin, $consumerObj -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $runRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 exit $exitCode
